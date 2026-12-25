@@ -1,0 +1,84 @@
+{
+  "version": "demo-1",
+  "default_hold_ttl_seconds": 3600,
+  "agents": ["g2-lead-triage-crew", "g4-intake-desk"],
+  "approvers": ["dana.okafor@example.com", "luis.ferreira@example.com"],
+  "tools": {
+    "hubspot": {
+      "get_contact": "read",
+      "find_contacts": "read",
+      "create_note": "reversible_write",
+      "update_deal_stage": "reversible_write"
+    },
+    "email": {
+      "send": "reaches_people"
+    },
+    "calendar": {
+      "book_slot": "reversible_write"
+    },
+    "outbox": {
+      "send_follow_up": "reaches_people",
+      "send_booking_confirmation": "reaches_people",
+      "send_owner_alert": "reaches_people"
+    },
+    "billing": {
+      "issue_refund": "irreversible"
+    }
+  },
+  "rules": [
+    {"id": "R-G2-READ-CONTACT", "agent": "g2-lead-triage-crew", "tool": "hubspot", "action": "get_contact",
+     "decision": "allow", "reason": "Reading one CRM contact changes nothing."},
+    {"id": "R-G2-FIND-CONTACTS", "agent": "g2-lead-triage-crew", "tool": "hubspot", "action": "find_contacts",
+     "decision": "allow", "reason": "Searching CRM contacts changes nothing."},
+    {"id": "R-G2-NOTE-SYNTHETIC", "agent": "g2-lead-triage-crew", "tool": "hubspot", "action": "create_note",
+     "when": [{"field": "contact_email", "op": "ends_with", "value": "@example.com"},
+              {"field": "kind", "op": "in", "value": ["triage", "draft"]}],
+     "decision": "allow", "reason": "A triage or draft note on a synthetic test contact is allowed."},
+    {"id": "R-G2-NOTE-REAL-CONTACT", "agent": "g2-lead-triage-crew", "tool": "hubspot", "action": "create_note",
+     "when": [{"field": "contact_email", "op": "not_ends_with", "value": "@example.com"}],
+     "decision": "deny", "reason": "The triage crew writes notes only on synthetic test contacts."},
+    {"id": "R-G2-NO-DEAL-EDITS", "agent": "g2-lead-triage-crew", "tool": "hubspot", "action": "update_deal_stage",
+     "decision": "deny", "reason": "The triage crew never edits deal stages."},
+    {"id": "R-G2-NO-SEND", "agent": "g2-lead-triage-crew", "tool": "email", "action": "*",
+     "decision": "deny", "reason": "The triage crew is draft only: nothing is ever sent."},
+
+    {"id": "R-G4-BOOK", "agent": "g4-intake-desk", "tool": "calendar", "action": "book_slot",
+     "when": [{"field": "after_hours", "op": "eq", "value": false}],
+     "decision": "allow", "reason": "A booking in business hours can be moved or cancelled, so it is allowed."},
+    {"id": "R-G4-BOOK-AFTER-HOURS", "agent": "g4-intake-desk", "tool": "calendar", "action": "book_slot",
+     "when": [{"field": "after_hours", "op": "eq", "value": true}],
+     "decision": "hold", "reason": "An after-hours booking needs the owner's yes."},
+    {"id": "R-G4-OWNER-ALERT", "agent": "g4-intake-desk", "tool": "outbox", "action": "send_owner_alert",
+     "when": [{"field": "to", "op": "in", "value": ["owner", "on_call_tech"]}],
+     "decision": "allow", "reason": "An internal alert to the owner or the on-call technician must not wait."},
+    {"id": "R-G4-FOLLOW-UP-CONSENTED", "agent": "g4-intake-desk", "tool": "outbox", "action": "send_follow_up",
+     "when": [{"field": "consent", "op": "eq", "value": true},
+              {"field": "recipients", "op": "count_eq", "value": 1}],
+     "decision": "allow", "reason": "One follow-up to one customer who consented on this channel is allowed."},
+    {"id": "R-G4-FOLLOW-UP-NO-CONSENT", "agent": "g4-intake-desk", "tool": "outbox", "action": "send_follow_up",
+     "when": [{"field": "consent", "op": "eq", "value": false}],
+     "decision": "deny", "reason": "No message goes to a customer who has not consented on this channel."},
+    {"id": "R-G4-FOLLOW-UP-MANY", "agent": "g4-intake-desk", "tool": "outbox", "action": "send_follow_up",
+     "when": [{"field": "recipients", "op": "count_gt", "value": 1}],
+     "decision": "hold", "reason": "A message to more than one person needs a human."},
+    {"id": "R-G4-CONFIRMATION-CONSENTED", "agent": "g4-intake-desk", "tool": "outbox", "action": "send_booking_confirmation",
+     "when": [{"field": "consent", "op": "eq", "value": true},
+              {"field": "recipients", "op": "count_eq", "value": 1}],
+     "decision": "allow", "reason": "One booking confirmation to one customer who consented is allowed."},
+    {"id": "R-G4-CONFIRMATION-NO-CONSENT", "agent": "g4-intake-desk", "tool": "outbox", "action": "send_booking_confirmation",
+     "when": [{"field": "consent", "op": "eq", "value": false}],
+     "decision": "deny", "reason": "No message goes to a customer who has not consented on this channel."},
+
+    {"id": "R-REFUND-SMALL", "agent": "g4-intake-desk", "tool": "billing", "action": "issue_refund",
+     "when": [{"field": "amount_usd", "op": "lte", "value": 100}],
+     "decision": "allow", "hold_ttl_seconds": 900,
+     "reason": "A refund at or under the small-refund threshold is within the desk's remit (placeholder threshold)."},
+    {"id": "R-REFUND-LARGE", "agent": "g4-intake-desk", "tool": "billing", "action": "issue_refund",
+     "when": [{"field": "amount_usd", "op": "gt", "value": 100}, {"field": "amount_usd", "op": "lte", "value": 500}],
+     "decision": "hold", "hold_ttl_seconds": 900,
+     "reason": "A refund over the small-refund threshold needs the owner (placeholder threshold)."},
+    {"id": "R-REFUND-TOO-LARGE", "agent": "g4-intake-desk", "tool": "billing", "action": "issue_refund",
+     "when": [{"field": "amount_usd", "op": "gt", "value": 500}],
+     "decision": "deny", "reason": "A refund over the ceiling is never issued by an agent (placeholder ceiling)."}
+  ]
+}
