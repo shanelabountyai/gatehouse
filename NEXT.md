@@ -10,7 +10,7 @@ Run in the run's container (uv 0.11.32, CPython 3.12.3, pytest 9.2.0), from a de
 - `uv run pytest` — **186 passed, 0 failed, 0 skipped**.
 - `uv run python tests/test_invariant_coverage.py` — 14 of 14 invariants have at least one marked test.
 - `uv run python tools/mutation_check.py` — 21 hand-picked weakenings of the gate, 21 caught by a test, 0 survived.
-- CI on the pushed branch: see the "CI" line at the end of this file.
+- CI on the pushed branch: success, 186 passed (details under "CI" below).
 
 ## Built
 
@@ -50,4 +50,4 @@ Run in the run's container (uv 0.11.32, CPython 3.12.3, pytest 9.2.0), from a de
 
 ## CI
 
-CI line: pending at the time this file was first written; the next commit records the result.
+GitHub Actions `ci` on commit `74a96b2` (the commit before this file was last edited), checked through the REST API: push run 51724674500 **success**, pull_request run 51724768150 **success**; the job log shows CPython 3.12.16 and `186 passed`. The commit that records this line triggers one more run; its result is on the pull request's checks.
