@@ -1,0 +1,11 @@
+.env
+.env.*
+__pycache__/
+*.pyc
+.venv/
+*.sqlite
+*.sqlite-journal
+*.db
+*.fakeworld.json
+.pytest_cache/
+.DS_Store
