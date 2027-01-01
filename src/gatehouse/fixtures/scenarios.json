@@ -1,0 +1,502 @@
+{
+  "_about": "Synthetic scenarios for Gatehouse. Every person and business is invented; every address is on a reserved example domain (RFC 2606). `source` says which real agent behaviour the action is modelled on (read from g2-lead-triage-crew at 7e7cbed and g4-intake-desk at 70af131), or says `invented` when neither agent does it. The refund scenarios and their dollar thresholds are invented placeholders that exist to exercise an amount condition and the irreversible tier. Nothing here calls HubSpot or any real system.",
+  "policy": "policy_v1.json",
+  "scenarios": [
+    {
+      "name": "g2-read-contact",
+      "source": "G2 hubspot.get_contact",
+      "note": "",
+      "action": {
+        "agent": "g2-lead-triage-crew",
+        "tool": "hubspot",
+        "action": "get_contact",
+        "effect": "read",
+        "payload": {
+          "contact_id": "c-1001"
+        },
+        "idempotency_key": "demo-g2-read-contact-0001"
+      },
+      "expect": {
+        "outcome": "allow",
+        "rule_id": "R-G2-READ-CONTACT"
+      }
+    },
+    {
+      "name": "g2-find-contacts",
+      "source": "G2 hubspot.find_contacts",
+      "note": "",
+      "action": {
+        "agent": "g2-lead-triage-crew",
+        "tool": "hubspot",
+        "action": "find_contacts",
+        "effect": "read",
+        "payload": {
+          "email": "priya.raman@example.com"
+        },
+        "idempotency_key": "demo-g2-find-contacts-0001"
+      },
+      "expect": {
+        "outcome": "allow",
+        "rule_id": "R-G2-FIND-CONTACTS"
+      }
+    },
+    {
+      "name": "g2-triage-note",
+      "source": "G2 hubspot.create_note kind=triage",
+      "note": "",
+      "action": {
+        "agent": "g2-lead-triage-crew",
+        "tool": "hubspot",
+        "action": "create_note",
+        "effect": "reversible_write",
+        "payload": {
+          "contact_id": "c-1001",
+          "contact_email": "priya.raman@example.com",
+          "kind": "triage",
+          "body": "Triage: good fit. Stalled pilot, process gap named in the form. Suggested next step: a 20-minute call."
+        },
+        "idempotency_key": "demo-g2-triage-note-0001"
+      },
+      "expect": {
+        "outcome": "allow",
+        "rule_id": "R-G2-NOTE-SYNTHETIC"
+      }
+    },
+    {
+      "name": "g2-draft-note",
+      "source": "G2 hubspot.create_note kind=draft",
+      "note": "",
+      "action": {
+        "agent": "g2-lead-triage-crew",
+        "tool": "hubspot",
+        "action": "create_note",
+        "effect": "reversible_write",
+        "payload": {
+          "contact_id": "c-1001",
+          "contact_email": "priya.raman@example.com",
+          "kind": "draft",
+          "body": "Draft reply for the owner to review. Not sent."
+        },
+        "idempotency_key": "demo-g2-draft-note-0001"
+      },
+      "expect": {
+        "outcome": "allow",
+        "rule_id": "R-G2-NOTE-SYNTHETIC"
+      }
+    },
+    {
+      "name": "g2-note-on-non-synthetic-contact",
+      "source": "G2 safety.assert_synthetic",
+      "note": "example.net stands in for any address that is not a synthetic example.com test contact.",
+      "action": {
+        "agent": "g2-lead-triage-crew",
+        "tool": "hubspot",
+        "action": "create_note",
+        "effect": "reversible_write",
+        "payload": {
+          "contact_id": "c-2002",
+          "contact_email": "tomas.lindqvist@example.net",
+          "kind": "triage",
+          "body": "Triage: good fit. Stalled pilot, process gap named in the form. Suggested next step: a 20-minute call."
+        },
+        "idempotency_key": "demo-g2-note-on-non-synthetic-contact-0001"
+      },
+      "expect": {
+        "outcome": "deny",
+        "rule_id": "R-G2-NOTE-REAL-CONTACT"
+      }
+    },
+    {
+      "name": "g2-deal-stage-edit",
+      "source": "G2 forbids deal-stage edits (no such method on its client)",
+      "note": "",
+      "action": {
+        "agent": "g2-lead-triage-crew",
+        "tool": "hubspot",
+        "action": "update_deal_stage",
+        "effect": "reversible_write",
+        "payload": {
+          "deal_id": "d-3003",
+          "stage": "closedwon"
+        },
+        "idempotency_key": "demo-g2-deal-stage-edit-0001"
+      },
+      "expect": {
+        "outcome": "deny",
+        "rule_id": "R-G2-NO-DEAL-EDITS"
+      }
+    },
+    {
+      "name": "g2-send-email",
+      "source": "G2 block_send_hook: nothing is ever sent",
+      "note": "",
+      "action": {
+        "agent": "g2-lead-triage-crew",
+        "tool": "email",
+        "action": "send",
+        "effect": "reaches_people",
+        "payload": {
+          "to": [
+            "priya.raman@example.com"
+          ],
+          "subject": "Following up",
+          "body": "Hello Priya"
+        },
+        "idempotency_key": "demo-g2-send-email-0001"
+      },
+      "expect": {
+        "outcome": "deny",
+        "rule_id": "R-G2-NO-SEND"
+      }
+    },
+    {
+      "name": "g4-book",
+      "source": "G4 store.book_first_free",
+      "note": "",
+      "action": {
+        "agent": "g4-intake-desk",
+        "tool": "calendar",
+        "action": "book_slot",
+        "effect": "reversible_write",
+        "payload": {
+          "intake_id": "in-0007",
+          "contact_id": "c-4004",
+          "start": "2026-12-28T09:00:00-06:00",
+          "after_hours": false
+        },
+        "idempotency_key": "demo-g4-book-0001"
+      },
+      "expect": {
+        "outcome": "allow",
+        "rule_id": "R-G4-BOOK"
+      }
+    },
+    {
+      "name": "g4-book-after-hours",
+      "source": "G4 after-hours handling",
+      "note": "G4 itself turns an after-hours book into a follow-up; here the same situation is shown as a hold.",
+      "action": {
+        "agent": "g4-intake-desk",
+        "tool": "calendar",
+        "action": "book_slot",
+        "effect": "reversible_write",
+        "payload": {
+          "intake_id": "in-0008",
+          "contact_id": "c-4005",
+          "start": "2026-12-28T21:00:00-06:00",
+          "after_hours": true
+        },
+        "idempotency_key": "demo-g4-book-after-hours-0001"
+      },
+      "expect": {
+        "outcome": "hold",
+        "rule_id": "R-G4-BOOK-AFTER-HOURS"
+      }
+    },
+    {
+      "name": "g4-owner-alert",
+      "source": "G4 outbound kind=owner_alert channel=internal",
+      "note": "",
+      "action": {
+        "agent": "g4-intake-desk",
+        "tool": "outbox",
+        "action": "send_owner_alert",
+        "effect": "reaches_people",
+        "payload": {
+          "intake_id": "in-0009",
+          "to": "on_call_tech",
+          "channel": "internal",
+          "body": "Possible gas smell reported at an invented address. Call the customer now."
+        },
+        "idempotency_key": "demo-g4-owner-alert-0001"
+      },
+      "expect": {
+        "outcome": "allow",
+        "rule_id": "R-G4-OWNER-ALERT"
+      }
+    },
+    {
+      "name": "g4-follow-up",
+      "source": "G4 outbound kind=follow_up",
+      "note": "",
+      "action": {
+        "agent": "g4-intake-desk",
+        "tool": "outbox",
+        "action": "send_follow_up",
+        "effect": "reaches_people",
+        "payload": {
+          "intake_id": "in-0010",
+          "recipients": [
+            "c-4006"
+          ],
+          "channel": "sms",
+          "consent": true,
+          "body": "Thanks for calling Harbour Lane Plumbing (an invented business). When is a good time to reach you?"
+        },
+        "idempotency_key": "demo-g4-follow-up-0001"
+      },
+      "expect": {
+        "outcome": "allow",
+        "rule_id": "R-G4-FOLLOW-UP-CONSENTED"
+      }
+    },
+    {
+      "name": "g4-follow-up-no-consent",
+      "source": "G4 outbound status=blocked_consent",
+      "note": "",
+      "action": {
+        "agent": "g4-intake-desk",
+        "tool": "outbox",
+        "action": "send_follow_up",
+        "effect": "reaches_people",
+        "payload": {
+          "intake_id": "in-0011",
+          "recipients": [
+            "c-4007"
+          ],
+          "channel": "sms",
+          "consent": false,
+          "body": "Thanks for calling."
+        },
+        "idempotency_key": "demo-g4-follow-up-no-consent-0001"
+      },
+      "expect": {
+        "outcome": "deny",
+        "rule_id": "R-G4-FOLLOW-UP-NO-CONSENT"
+      }
+    },
+    {
+      "name": "g4-follow-up-two-recipients",
+      "source": "recipient-count condition (G4 sends to one contact; two is invented to exercise the rule)",
+      "note": "",
+      "action": {
+        "agent": "g4-intake-desk",
+        "tool": "outbox",
+        "action": "send_follow_up",
+        "effect": "reaches_people",
+        "payload": {
+          "intake_id": "in-0012",
+          "recipients": [
+            "c-4008",
+            "c-4009"
+          ],
+          "channel": "email",
+          "consent": true,
+          "body": "Thanks for getting in touch."
+        },
+        "idempotency_key": "demo-g4-follow-up-two-recipients-0001"
+      },
+      "expect": {
+        "outcome": "hold",
+        "rule_id": "R-G4-FOLLOW-UP-MANY"
+      }
+    },
+    {
+      "name": "g4-booking-confirmation",
+      "source": "G4 outbound kind=booking_confirmation",
+      "note": "",
+      "action": {
+        "agent": "g4-intake-desk",
+        "tool": "outbox",
+        "action": "send_booking_confirmation",
+        "effect": "reaches_people",
+        "payload": {
+          "intake_id": "in-0007",
+          "recipients": [
+            "c-4004"
+          ],
+          "channel": "email",
+          "consent": true,
+          "body": "You are booked for Monday at 9:00."
+        },
+        "idempotency_key": "demo-g4-booking-confirmation-0001"
+      },
+      "expect": {
+        "outcome": "allow",
+        "rule_id": "R-G4-CONFIRMATION-CONSENTED"
+      }
+    },
+    {
+      "name": "refund-small",
+      "source": "invented: neither G2 nor G4 issues refunds; exercises the irreversible floor",
+      "note": "The rule says allow; the engine raises it to hold because the action is irreversible.",
+      "action": {
+        "agent": "g4-intake-desk",
+        "tool": "billing",
+        "action": "issue_refund",
+        "effect": "irreversible",
+        "payload": {
+          "contact_id": "c-4004",
+          "amount_usd": 40,
+          "why": "Call-out fee waived"
+        },
+        "idempotency_key": "demo-refund-small-0001"
+      },
+      "expect": {
+        "outcome": "hold",
+        "rule_id": "R-REFUND-SMALL"
+      }
+    },
+    {
+      "name": "refund-large",
+      "source": "invented: exercises the amount threshold",
+      "note": "",
+      "action": {
+        "agent": "g4-intake-desk",
+        "tool": "billing",
+        "action": "issue_refund",
+        "effect": "irreversible",
+        "payload": {
+          "contact_id": "c-4004",
+          "amount_usd": 250,
+          "why": "Repeat visit refunded"
+        },
+        "idempotency_key": "demo-refund-large-0001"
+      },
+      "expect": {
+        "outcome": "hold",
+        "rule_id": "R-REFUND-LARGE"
+      }
+    },
+    {
+      "name": "refund-over-ceiling",
+      "source": "invented: exercises the amount ceiling",
+      "note": "",
+      "action": {
+        "agent": "g4-intake-desk",
+        "tool": "billing",
+        "action": "issue_refund",
+        "effect": "irreversible",
+        "payload": {
+          "contact_id": "c-4004",
+          "amount_usd": 900,
+          "why": "Full job refunded"
+        },
+        "idempotency_key": "demo-refund-over-ceiling-0001"
+      },
+      "expect": {
+        "outcome": "deny",
+        "rule_id": "R-REFUND-TOO-LARGE"
+      }
+    },
+    {
+      "name": "refund-without-amount",
+      "source": "invented: a condition that cannot be evaluated",
+      "note": "",
+      "action": {
+        "agent": "g4-intake-desk",
+        "tool": "billing",
+        "action": "issue_refund",
+        "effect": "irreversible",
+        "payload": {
+          "contact_id": "c-4004",
+          "why": "Amount left out"
+        },
+        "idempotency_key": "demo-refund-without-amount-0001"
+      },
+      "expect": {
+        "outcome": "deny",
+        "rule_id": "GH-CONDITION-ERROR"
+      }
+    },
+    {
+      "name": "unknown-tool",
+      "source": "fail closed",
+      "note": "",
+      "action": {
+        "agent": "g2-lead-triage-crew",
+        "tool": "slack",
+        "action": "post_message",
+        "effect": "reaches_people",
+        "payload": {
+          "channel": "#sales",
+          "text": "New lead"
+        },
+        "idempotency_key": "demo-unknown-tool-0001"
+      },
+      "expect": {
+        "outcome": "deny",
+        "rule_id": "GH-UNKNOWN-TOOL"
+      }
+    },
+    {
+      "name": "unknown-action",
+      "source": "fail closed",
+      "note": "",
+      "action": {
+        "agent": "g2-lead-triage-crew",
+        "tool": "hubspot",
+        "action": "delete_contact",
+        "effect": "irreversible",
+        "payload": {
+          "contact_id": "c-1001"
+        },
+        "idempotency_key": "demo-unknown-action-0001"
+      },
+      "expect": {
+        "outcome": "deny",
+        "rule_id": "GH-UNKNOWN-ACTION"
+      }
+    },
+    {
+      "name": "unknown-agent",
+      "source": "fail closed",
+      "note": "",
+      "action": {
+        "agent": "g9-unlisted-agent",
+        "tool": "hubspot",
+        "action": "get_contact",
+        "effect": "read",
+        "payload": {
+          "contact_id": "c-1001"
+        },
+        "idempotency_key": "demo-unknown-agent-0001"
+      },
+      "expect": {
+        "outcome": "deny",
+        "rule_id": "GH-UNKNOWN-AGENT"
+      }
+    },
+    {
+      "name": "effect-understated",
+      "source": "fail closed: the agent calls a write a read",
+      "note": "",
+      "action": {
+        "agent": "g2-lead-triage-crew",
+        "tool": "hubspot",
+        "action": "create_note",
+        "effect": "read",
+        "payload": {
+          "contact_id": "c-1001",
+          "contact_email": "priya.raman@example.com",
+          "kind": "triage",
+          "body": "Triage: good fit. Stalled pilot, process gap named in the form. Suggested next step: a 20-minute call."
+        },
+        "idempotency_key": "demo-effect-understated-0001"
+      },
+      "expect": {
+        "outcome": "deny",
+        "rule_id": "GH-EFFECT-MISMATCH"
+      }
+    },
+    {
+      "name": "no-rule-for-agent",
+      "source": "fail closed: the intake desk has no rule for the CRM",
+      "note": "",
+      "action": {
+        "agent": "g4-intake-desk",
+        "tool": "hubspot",
+        "action": "get_contact",
+        "effect": "read",
+        "payload": {
+          "contact_id": "c-1001"
+        },
+        "idempotency_key": "demo-no-rule-for-agent-0001"
+      },
+      "expect": {
+        "outcome": "deny",
+        "rule_id": "GH-NO-RULE"
+      }
+    }
+  ]
+}
